@@ -5,10 +5,10 @@ EngineWhy, also known as nginy, is a simple but flexible TCP load balancer.
 ## Contents
 - [Features](#features)
 - [Getting started](#getting-started)
+  - [Running the example](#running-the-example)
   - [Running as a standalone binary](#running-as-a-standalone-binary)
   - [Running as a dockerized application](#running-as-a-dockerized-application)
 - [Configuration](#configuration)
-- [Examples](#examples)
 
 ## Features
 
@@ -21,6 +21,28 @@ EngineWhy, also known as nginy, is a simple but flexible TCP load balancer.
 - Automatic hot-reload of configuration without interruptions to service.
 
 ## Getting started
+
+### Running the example
+The provided `config.yaml` uses addresses from the example's Docker network, so if you run it as a [standalone binary](#running-as-a-standalone-binary),
+make sure your host has that network set up: the load balancer at `10.0.1.10` and backends at `10.0.1.11` to `10.0.1.14`.
+
+
+Otherwise, run the example below.
+It runs the load balancer in front of 4 HTTP servers (`srv-1` to `srv-4`) with two test clients:
+`client-net2` is balanced across all four servers, `client-net3` across `srv-1` and `srv-2`.
+
+```sh
+docker build -t enginewhy .
+cd examples/loadbalancertest
+docker compose up -d
+
+docker exec client-net2 curl -s 10.0.0.10:8080   # repeat to see the server change
+docker exec client-net3 curl -s 10.0.2.10:8080
+docker logs -f load-balancer
+```
+
+Edits to [`examples/loadbalancertest/config.yaml`](examples/loadbalancertest/config.yaml) are hot-reloaded
+(see [Configuration](#configuration) for how the file is structured). 
 
 ### Running as a standalone binary
 You must have the latest stable Rust release (1.91 at the time of writing), and a valid configuration file (see [Configuration](#configuration) for details).
@@ -114,9 +136,3 @@ rules:
 ```
 
 An incoming client will be matched with whatever rule has the longest matching prefix on the correct port.
-
-## Examples
-
-You can find some examples in the `examples` directory of the project.
-
-To run these, just run `docker compose up`.
