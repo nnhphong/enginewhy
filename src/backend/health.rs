@@ -5,6 +5,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, RwLock};
 use tokio::io::AsyncBufReadExt;
 use tokio::net::{TcpSocket, TcpStream};
+use tokio::task::JoinSet;
 
 // Physical server health statistics, used for certain load balancing algorithms
 #[derive(Debug, Default)]
@@ -53,6 +54,7 @@ pub async fn start_healthcheck_listener(
     println!("healthcheck server listening on {}", addr);
 
     let healths = Arc::new(healths);
+    let mut conns = JoinSet::new();
     loop {
         let (stream, _remote_addr) = match listener.accept().await {
             Ok(v) => v,
@@ -62,11 +64,13 @@ pub async fn start_healthcheck_listener(
         };
 
         let healths = healths.clone();
-        tokio::spawn(async move {
+        conns.spawn(async move {
             if let Err(e) = handle_metrics_stream(stream, &healths).await {
                 eprintln!("connection handler error: {}", e);
             }
         });
+
+        while conns.try_join_next().is_some() {}
     }
 }
 
