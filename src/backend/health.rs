@@ -51,6 +51,8 @@ pub async fn start_healthcheck_listener(
     })?;
 
     println!("healthcheck server listening on {}", addr);
+    
+    let healths = Arc::new(healths);
     loop {
         let (stream, _remote_addr) = match listener.accept().await {
             Ok(v) => v,
@@ -58,10 +60,13 @@ pub async fn start_healthcheck_listener(
                 continue;
             }
         };
-
-        if let Err(e) = handle_metrics_stream(stream, &healths).await {
-            eprintln!("connection handler error: {}", e);
-        }
+        
+        let healths = healths.clone();
+        tokio::spawn(async move {
+            if let Err(e) = handle_metrics_stream(stream, &healths).await {
+                eprintln!("connection handler error: {}", e);
+            }
+        });
     }
 }
 
