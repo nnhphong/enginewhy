@@ -125,6 +125,15 @@ async fn load_config(path: &PathBuf, state: Arc<Mutex<ProgramState>>) -> Result<
             return Ok(());
         }
     };
+
+    // stop the old health listener and wait until its socket is closed,
+    // so the new one can bind the same address
+    let old_health = state.lock().unwrap().health_listener.take();
+    if let Some(handle) = old_health {
+        handle.abort();
+        let _ = handle.await;
+    }
+
     let mut prog_state = state.lock().unwrap();
 
     let ports_to_remove: Vec<u16> = prog_state
@@ -138,9 +147,6 @@ async fn load_config(path: &PathBuf, state: Arc<Mutex<ProgramState>>) -> Result<
         prog_state.tx_rt_map.remove(&port);
     }
 
-    if let Some(handle) = prog_state.health_listener.take() {
-        handle.abort();
-    }
     let health_map: HashMap<IpAddr, Arc<RwLock<ServerMetrics>>> = health_monitors.clone();
     let health_addr = app_config.healthcheck_addr.clone();
     let health_addr_c = health_addr.clone();

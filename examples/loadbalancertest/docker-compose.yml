@@ -72,6 +72,15 @@ services:
       - ./srv4:/root/www
     cap_add: [ NET_ADMIN ]
 
+  client-net1:
+    image: nicolaka/netshoot
+    container_name: client-net1
+    tty: true
+    networks:
+      net_2:
+        ipv4_address: 10.0.0.67
+    cap_add: [ NET_ADMIN ]
+
   client-net2:
     image: nicolaka/netshoot
     container_name: client-net2

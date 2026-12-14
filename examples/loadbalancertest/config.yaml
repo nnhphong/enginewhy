@@ -36,3 +36,12 @@ rules:
       - "priority-api"
     strategy:
       type: "RoundRobin"
+
+  - clients:
+      - "10.0.0.0/24:67"
+    targets:
+      - "main-api"
+    strategy:
+      type: "Adaptive"
+      coefficients: [0.25, 0.25, 0.25, 0.25]
+      alpha: 1.0
